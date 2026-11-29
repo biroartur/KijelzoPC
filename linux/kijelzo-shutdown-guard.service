@@ -1,0 +1,6 @@
+[Unit]
+Description=Kijelzo daily shutdown backup check
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kijelzo-shutdown-guard

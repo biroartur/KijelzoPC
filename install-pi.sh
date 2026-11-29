@@ -136,6 +136,16 @@ if sudo -n true 2>/dev/null; then
         sudo -n chmod 755 /usr/lib/systemd/system-shutdown/kijelzo-usb-off.sh
     fi
 
+    # Backup for the daily shutdown: when a security update replaces Java while KijelzoPC runs, the
+    # program can no longer start "sudo shutdown" (JDK version mismatch) and the display stays on all
+    # night. This checks every 5 minutes and powers off 5-60 minutes after shutdown.time, unless the
+    # display was switched on less than 30 minutes ago; shutdown.time=off disables it too.
+    sudo -n install -m 755 "$SRC/linux/kijelzo-shutdown-guard" /usr/local/sbin/kijelzo-shutdown-guard
+    sudo -n install -m 644 "$SRC/linux/kijelzo-shutdown-guard.service" "$SRC/linux/kijelzo-shutdown-guard.timer" \
+        /etc/systemd/system/
+    sudo -n systemctl daemon-reload
+    sudo -n systemctl enable -q --now kijelzo-shutdown-guard.timer 2>/dev/null || true
+
     if [ "$IS_PI" = 1 ]; then
         # Protect the SD card: system log in RAM only, swap only in compressed RAM (no swap file,
         # no daily writeback to the card), no background package/manual database jobs.

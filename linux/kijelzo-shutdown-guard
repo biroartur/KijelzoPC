@@ -1,0 +1,17 @@
+#!/bin/sh
+# Backup for KijelzoPC's daily shutdown: if the display is still on 5-60 minutes after
+# shutdown.time (e.g. a Java update broke the program's own shutdown), power off.
+# Not if the PC was switched on less than 30 minutes ago (someone started it late on purpose).
+PROPS=/home/kijelzo/kijelzopc/server.properties
+[ -f "$PROPS" ] || PROPS=/home/pi/kijelzopc/server.properties
+T=$(sed -n 's/^shutdown\.time=//p' "$PROPS" 2>/dev/null | tr -d '\\ \r' | tail -n1)
+[ -z "$T" ] && T=22:00
+case "$T" in [0-9]:[0-9][0-9]|[0-9][0-9]:[0-9][0-9]) ;; *) exit 0 ;; esac   # off / invalid
+target=$(( ${T%%:*} * 60 + ${T##*:} ))
+now=$(( $(date +%-H) * 60 + $(date +%-M) ))
+late=$(( (now - target + 1440) % 1440 ))
+up=$(cut -d. -f1 /proc/uptime)
+if [ "$late" -ge 5 ] && [ "$late" -le 60 ] && [ "$up" -ge 1800 ]; then
+    logger -t kijelzo-shutdown-guard "still on $late min after shutdown.time $T, powering off"
+    systemctl poweroff
+fi
