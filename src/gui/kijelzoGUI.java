@@ -350,12 +350,21 @@ public class kijelzoGUI {
         });
     }
 
+    /** Largest size <= start at which text fits componentWidth, so the label never shows "...". */
+    private int shrinkToFit(JLabel label, String text, int start) {
+        int size = Math.max(start, 10);
+        while (size > 10 && label.getFontMetrics(new Font("Serif", Font.PLAIN, size)).stringWidth(text) > componentWidth) {
+            size -= 4;
+        }
+        return size;
+    }
+
     private void SetTextAndWait(JLabel label, String text) {
         label.setText("");
 
         if ((label == number) && (text.length() < 4)) {
             // Short number / digit: keep big fixed font
-            label.setFont(new Font("Serif", Font.PLAIN, 350));
+            label.setFont(new Font("Serif", Font.PLAIN, shrinkToFit(label, text, 350)));
             label.setText(text);
         } else if (text.length() > 15 && text.indexOf(" ") != -1) {
             // Long text: split into 2 rows at the space nearest the middle
@@ -385,21 +394,19 @@ public class kijelzoGUI {
             int fontSizeToUse = Math.min(newFontSize, f.getHeight() / 5);
 
             label.setHorizontalAlignment(SwingConstants.CENTER);
+            fontSizeToUse = Math.min(shrinkToFit(label, line1, fontSizeToUse), shrinkToFit(label, line2, fontSizeToUse));
             label.setFont(new Font("Serif", Font.PLAIN, fontSizeToUse));
             label.setText("<html><center>" + line1 + "<br>" + line2 + "</center></html>");
         } else {
             // Short text (≤ 15 chars) or long text without spaces: scale by width
-            out.println("oldstring: " + oldstring);
-            out.println("newstring: " + text);
+            // Always recompute: a cached size (old "oldstring" check) kept the 220 fallback
+            // after hide() and cut the text with "..." on narrow 4:3 / 5:4 monitors.
             int stringWidth = label.getFontMetrics(font).stringWidth(text);
             if (stringWidth > 0) {
-                if (!oldstring.equals(text)) {
-                    oldstring = text;
-                    double widthRatio = (double) componentWidth / (double) stringWidth;
-                    int newFontSize = (int) (font.getSize() * widthRatio);
-                    int fontSizeToUse = Math.min(newFontSize, componentHeight);
-                    label.setFont(new Font("Serif", Font.PLAIN, Math.min(fontSizeToUse, 350)));
-                }
+                double widthRatio = (double) componentWidth / (double) stringWidth;
+                int newFontSize = (int) (font.getSize() * widthRatio);
+                int fontSizeToUse = Math.min(Math.min(newFontSize, componentHeight), 350);
+                label.setFont(new Font("Serif", Font.PLAIN, shrinkToFit(label, text, fontSizeToUse)));
             } else {
                 label.setFont(new Font("Serif", Font.PLAIN, 220));
             }
